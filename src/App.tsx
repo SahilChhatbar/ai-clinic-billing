@@ -1,6 +1,12 @@
-import { BrowserRouter, Navigate, Route, Routes, useLocation } from "react-router-dom";
+import {
+  BrowserRouter,
+  Navigate,
+  Route,
+  Routes,
+  useLocation,
+} from "react-router-dom";
 import { QueryClientProvider } from "@tanstack/react-query";
-import { Layout } from "./components/Layout";
+import { Layout } from "./components/layout/Layout";
 import { BillsPage } from "./pages/BillsPage";
 import { RulesPage } from "./pages/RulesPage";
 import { queryClient } from "./lib/queryClient";

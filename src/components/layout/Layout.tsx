@@ -1,7 +1,7 @@
 import { NavLink, Outlet, useLocation } from "react-router-dom";
 import { BookOpenCheck, FileText, Stethoscope } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { useBillingActions } from "../hooks/useBillingActions";
+import { useBillingActions } from "../../hooks/useBillingActions";
 
 export function Layout() {
   const { t } = useTranslation();
@@ -53,7 +53,10 @@ export function Layout() {
         </div>
       </header>
 
-      <main id="main-content" className="mx-auto max-w-6xl px-4 py-5 sm:px-6 sm:py-6">
+      <main
+        id="main-content"
+        className="mx-auto max-w-6xl px-4 py-5 sm:px-6 sm:py-6"
+      >
         <Outlet context={actions} />
       </main>
     </div>

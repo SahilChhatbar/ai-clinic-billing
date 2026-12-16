@@ -1,10 +1,11 @@
 import { useEffect } from "react";
 import { useFieldArray, useForm, useWatch } from "react-hook-form";
-import { AlertCircle, Loader2, Plus, RotateCcw, Trash2 } from "lucide-react";
+import { Loader2, Plus, Trash2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type { Bill, BillLine } from "../api/mock-api";
 import type { BillFailure } from "../hooks/useBillingActions";
 import { formatInr, translateErrorCode } from "../i18n";
+import { InlineErrorAlert } from "./errors/InlineErrorAlert";
 
 interface EditableLine {
   lineId: string;
@@ -374,30 +375,13 @@ export function BillEditor({
       </fieldset>
 
       {failure?.action === "edit" ? (
-        <div
-          role="alert"
-          className="mt-3 flex flex-col gap-2 rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm text-rose-900 sm:flex-row sm:items-center sm:justify-between"
-        >
-          <div className="flex items-start gap-2">
-            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-700" aria-hidden="true" />
-            <span>{translateErrorCode(t, failure.error.code)}</span>
-          </div>
-          {failure.error.retryable && onRetry ? (
-            <button
-              type="button"
-              onClick={() => void onRetry()}
-              disabled={isBusy}
-              className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-lg border border-rose-300 bg-white px-3 py-1.5 text-xs font-semibold text-rose-800 transition hover:bg-rose-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-600 disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              {isBusy ? (
-                <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
-              ) : (
-                <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-              )}
-              <span>{isBusy ? t("common.retrying") : t("common.retry")}</span>
-            </button>
-          ) : null}
-        </div>
+        <InlineErrorAlert
+          message={translateErrorCode(t, failure.error.code)}
+          retryable={failure.error.retryable}
+          isBusy={isBusy}
+          onRetry={onRetry ? () => void onRetry() : undefined}
+          className="mt-3"
+        />
       ) : null}
 
       <div className="mt-4 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">

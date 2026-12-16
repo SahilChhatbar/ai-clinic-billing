@@ -11,13 +11,11 @@ import {
   Copy,
   FileWarning,
   IndianRupee,
-  Info,
   Loader2,
   Pencil,
   PhoneOff,
   RotateCcw,
   Sparkles,
-  X,
   XCircle,
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
@@ -25,6 +23,10 @@ import { getTodaysBills } from "../api/mock-api";
 import type { Bill, BillStatus, RiskFlag } from "../api/mock-api";
 import { BillEditor } from "../components/BillEditor";
 import { Dialog } from "../components/Dialog";
+import { InlineErrorAlert } from "../components/errors/InlineErrorAlert";
+import { LoadErrorState } from "../components/errors/LoadErrorState";
+import { PageNoticeBanner } from "../components/PageNoticeBanner";
+import { BillSkeleton } from "../components/skeletons/BillSkeleton";
 import { useBillingContext } from "../hooks/useBillingActions";
 import {
   formatConfidence,
@@ -86,28 +88,6 @@ function StatusBadge({ status }: { status: BillStatus }) {
       <Clock className="h-3.5 w-3.5 shrink-0 text-slate-600" aria-hidden="true" />
       <span>{t("status.pending")}</span>
     </span>
-  );
-}
-
-function BillsSkeleton() {
-  const { t } = useTranslation();
-  return (
-    <div aria-label={t("bills.loadingAria")} role="status" className="space-y-3">
-      {Array.from({ length: 5 }).map((_, idx) => (
-        <div
-          key={idx}
-          className="animate-pulse rounded-xl border border-slate-200 bg-white p-4"
-        >
-          <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-            <div className="h-5 w-44 rounded bg-slate-200" />
-            <div className="h-4 w-24 rounded bg-slate-200" />
-            <div className="h-4 w-20 rounded bg-slate-200" />
-            <div className="h-6 w-32 rounded bg-slate-200" />
-            <div className="h-8 w-28 rounded bg-slate-200" />
-          </div>
-        </div>
-      ))}
-    </div>
   );
 }
 
@@ -308,25 +288,11 @@ export function BillsPage() {
 
       {/* Transient list notice (e.g. ALREADY_DECIDED or NOT_FOUND refresh) */}
       {billNotice ? (
-        <div
-          role="status"
-          className="flex flex-col gap-2 rounded-xl border border-slate-300 bg-white p-3.5 text-sm text-slate-800 shadow-2xs sm:flex-row sm:items-center sm:justify-between"
-        >
-          <div className="flex items-start gap-2.5">
-            <Info className="mt-0.5 h-4 w-4 shrink-0 text-teal-700" aria-hidden="true" />
-            <span>
-              <strong className="font-semibold">{billNotice.itemId}:</strong>{" "}
-              {translateErrorCode(t, billNotice.code)}
-            </span>
-          </div>
-          <button
-            type="button"
-            onClick={dismissBillNotice}
-            className="self-end rounded-lg px-2.5 py-1 text-xs font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-600 sm:self-auto"
-          >
-            {t("common.dismiss")}
-          </button>
-        </div>
+        <PageNoticeBanner
+          itemId={billNotice.itemId}
+          message={translateErrorCode(t, billNotice.code)}
+          onDismiss={dismissBillNotice}
+        />
       ) : null}
 
       {/* Persistent bulk failure summary */}
@@ -480,31 +446,14 @@ export function BillsPage() {
 
       {/* Main list states */}
       {billsQuery.isPending ? (
-        <BillsSkeleton />
+        <BillSkeleton />
       ) : billsQuery.isError ? (
-        <div
-          role="alert"
-          className="rounded-xl border border-rose-200 bg-white p-6 text-center shadow-2xs"
-        >
-          <AlertCircle className="mx-auto h-8 w-8 text-rose-600" aria-hidden="true" />
-          <h2 className="mt-3 text-base font-semibold text-slate-900">
-            {t("errors.loadBillsTitle")}
-          </h2>
-          <p className="mt-1 text-sm text-slate-600">{t("errors.loadBillsDescription")}</p>
-          <button
-            type="button"
-            onClick={() => void billsQuery.refetch()}
-            disabled={billsQuery.isFetching}
-            className="mt-4 inline-flex items-center gap-2 rounded-lg bg-teal-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-teal-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-600 disabled:opacity-50"
-          >
-            {billsQuery.isFetching ? (
-              <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-            ) : (
-              <RotateCcw className="h-4 w-4" aria-hidden="true" />
-            )}
-            <span>{billsQuery.isFetching ? t("common.retrying") : t("common.retry")}</span>
-          </button>
-        </div>
+        <LoadErrorState
+          title={t("errors.loadBillsTitle")}
+          description={t("errors.loadBillsDescription")}
+          isFetching={billsQuery.isFetching}
+          onRetry={() => void billsQuery.refetch()}
+        />
       ) : bills.length === 0 ? (
         <div className="rounded-xl border border-slate-200 bg-white p-8 text-center">
           <CheckCircle2 className="mx-auto h-8 w-8 text-slate-400" aria-hidden="true" />
@@ -710,44 +659,14 @@ export function BillsPage() {
 
                   {/* Inline approve failure (visible even when row is collapsed) */}
                   {failure && failure.action === "approve" ? (
-                    <div
-                      role="alert"
-                      className="mx-4 mb-4 flex flex-col gap-2 rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm text-rose-900 sm:flex-row sm:items-center sm:justify-between"
-                    >
-                      <div className="flex items-start gap-2">
-                        <AlertCircle
-                          className="mt-0.5 h-4 w-4 shrink-0 text-rose-700"
-                          aria-hidden="true"
-                        />
-                        <span>{translateErrorCode(t, failure.error.code)}</span>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        {failure.error.retryable ? (
-                          <button
-                            type="button"
-                            onClick={() => void retryBillFailure(bill.id)}
-                            disabled={isBusy}
-                            className="inline-flex items-center gap-1.5 rounded-lg border border-rose-300 bg-white px-3 py-1.5 text-xs font-semibold text-rose-800 transition hover:bg-rose-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-600 disabled:cursor-not-allowed disabled:opacity-50"
-                          >
-                            {isBusy ? (
-                              <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
-                            ) : (
-                              <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-                            )}
-                            <span>{isBusy ? t("common.retrying") : t("common.retry")}</span>
-                          </button>
-                        ) : null}
-                        <button
-                          type="button"
-                          onClick={() => clearBillFailure(bill.id)}
-                          disabled={isBusy}
-                          aria-label={t("common.dismiss")}
-                          className="rounded-lg p-1 text-rose-700 hover:bg-rose-100"
-                        >
-                          <X className="h-4 w-4" aria-hidden="true" />
-                        </button>
-                      </div>
-                    </div>
+                    <InlineErrorAlert
+                      message={translateErrorCode(t, failure.error.code)}
+                      retryable={failure.error.retryable}
+                      isBusy={isBusy}
+                      onRetry={() => void retryBillFailure(bill.id)}
+                      onDismiss={() => clearBillFailure(bill.id)}
+                      className="mx-4 mb-4"
+                    />
                   ) : null}
 
                   {/* Expanded review details */}
@@ -988,38 +907,13 @@ export function BillsPage() {
                               ) : null}
 
                               {failure?.action === "reject" ? (
-                                <div
-                                  role="alert"
-                                  className="mt-3 flex flex-col gap-2 rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm text-rose-900 sm:flex-row sm:items-center sm:justify-between"
-                                >
-                                  <div className="flex items-start gap-2">
-                                    <AlertCircle
-                                      className="mt-0.5 h-4 w-4 shrink-0 text-rose-700"
-                                      aria-hidden="true"
-                                    />
-                                    <span>{translateErrorCode(t, failure.error.code)}</span>
-                                  </div>
-                                  {failure.error.retryable ? (
-                                    <button
-                                      type="button"
-                                      onClick={() => void retryBillFailure(bill.id)}
-                                      disabled={isBusy}
-                                      className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-lg border border-rose-300 bg-white px-3 py-1.5 text-xs font-semibold text-rose-800 transition hover:bg-rose-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-600 disabled:cursor-not-allowed disabled:opacity-50"
-                                    >
-                                      {isBusy ? (
-                                        <Loader2
-                                          className="h-3.5 w-3.5 animate-spin"
-                                          aria-hidden="true"
-                                        />
-                                      ) : (
-                                        <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-                                      )}
-                                      <span>
-                                        {isBusy ? t("common.retrying") : t("common.retry")}
-                                      </span>
-                                    </button>
-                                  ) : null}
-                                </div>
+                                <InlineErrorAlert
+                                  message={translateErrorCode(t, failure.error.code)}
+                                  retryable={failure.error.retryable}
+                                  isBusy={isBusy}
+                                  onRetry={() => void retryBillFailure(bill.id)}
+                                  className="mt-3"
+                                />
                               ) : null}
 
                               <div className="mt-3 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
