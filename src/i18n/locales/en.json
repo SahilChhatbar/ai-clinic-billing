@@ -72,6 +72,7 @@
     "collapseBillAria": "Hide details for bill {{id}}",
     "columns": {
       "patient": "Patient",
+      "doctor": "Doctor",
       "billId": "Bill ID",
       "amount": "Amount",
       "confidence": "AI Confidence",
@@ -115,6 +116,7 @@
       "reject": "Reject",
       "rejecting": "Rejecting…",
       "edit": "Edit",
+      "details": "Details",
       "confirmReject": "Confirm Rejection",
       "rejectReasonLabel": "Reason for rejection",
       "rejectReasonPlaceholder": "Explain why this bill is being rejected…",

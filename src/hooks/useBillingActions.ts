@@ -688,7 +688,6 @@ export function useBillingActions() {
   }, []);
 
   const openRejectForm = useCallback((id: string) => {
-    setExpandedBillIds((prev) => new Set(prev).add(id));
     setEditingBillIds((prev) => {
       const next = new Set(prev);
       next.delete(id);

@@ -221,6 +221,21 @@ export function BillsPage() {
     }
   };
 
+  const handleRejectClick = (billId: string, isCurrentlyRejecting: boolean) => {
+    if (isCurrentlyRejecting) {
+      void handleRejectSubmit(billId);
+      return;
+    }
+    openRejectForm(billId);
+    const currentReason = draftRejectReasons[billId] ?? "";
+    if (!currentReason.trim()) {
+      setRejectValidationErrors((prev) => ({
+        ...prev,
+        [billId]: t("bills.actions.rejectReasonRequired"),
+      }));
+    }
+  };
+
   const handleRejectSubmit = async (billId: string) => {
     const reason = draftRejectReasons[billId] ?? "";
     if (!reason.trim()) {
@@ -238,6 +253,76 @@ export function BillsPage() {
     });
     await runRejectBill(billId, reason);
   };
+
+  const bulkToolbar =
+    pendingBills.length > 0 ? (
+      <div
+        className={[
+          "flex flex-col gap-3 rounded-xl border px-4 py-3 transition sm:flex-row sm:items-center sm:justify-between",
+          selectedPendingBills.length > 0
+            ? "border-teal-300 bg-teal-50 shadow-sm"
+            : "border-slate-200 bg-white",
+        ].join(" ")}
+      >
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
+          <label className="inline-flex cursor-pointer items-center gap-2 font-medium text-slate-800">
+            <input
+              type="checkbox"
+              checked={allPendingSelected}
+              disabled={isBulkConfirming}
+              onChange={handleToggleSelectAllPending}
+              className="h-4 w-4 rounded border-slate-300 text-teal-600 focus:ring-teal-600 disabled:cursor-not-allowed disabled:opacity-50"
+            />
+            <span>{t("bills.selectAllPending", { count: pendingCount })}</span>
+          </label>
+
+          {selectedPendingBills.length > 0 ? (
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+              <span className="font-semibold text-teal-950">
+                {t("bills.bulk.selectedCount", {
+                  count: selectedPendingBills.length,
+                })}
+              </span>
+              <span className="font-medium text-teal-900 tabular-nums">
+                {t("bills.bulk.combinedTotal", {
+                  total: formatInr(selectedCombinedTotal),
+                })}
+              </span>
+            </div>
+          ) : (
+            <span className="text-xs text-slate-500">
+              {t("bills.bulk.selectPrompt")}
+            </span>
+          )}
+        </div>
+
+        <div className="flex flex-col-reverse gap-2 sm:flex-row sm:items-center">
+          {selectedPendingBills.length > 0 ? (
+            <button
+              type="button"
+              onClick={() => setSelection([])}
+              disabled={isBulkConfirming}
+              className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-700 transition hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-600 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {t("bills.bulk.clearSelection")}
+            </button>
+          ) : null}
+          <button
+            type="button"
+            onClick={handleOpenBulkDialog}
+            disabled={selectedPendingBills.length === 0 || isBulkConfirming}
+            className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-teal-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-teal-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-600 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-500"
+          >
+            <Check className="h-4 w-4" aria-hidden="true" />
+            <span>
+              {selectedPendingBills.length > 0
+                ? `${t("bills.bulk.approveSelected")} (${selectedPendingBills.length})`
+                : t("bills.bulk.approveSelected")}
+            </span>
+          </button>
+        </div>
+      </div>
+    ) : null;
 
   return (
     <div className="space-y-5">
@@ -374,76 +459,6 @@ export function BillsPage() {
         </section>
       ) : null}
 
-      {/* Bulk selection & approve toolbar */}
-      {pendingBills.length > 0 ? (
-        <div
-          className={[
-            "flex flex-col gap-3 rounded-xl border px-4 py-3 transition sm:flex-row sm:items-center sm:justify-between",
-            selectedPendingBills.length > 0
-              ? "sticky top-2 z-20 border-teal-300 bg-teal-50 shadow-sm"
-              : "border-slate-200 bg-white",
-          ].join(" ")}
-        >
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
-            <label className="inline-flex cursor-pointer items-center gap-2 font-medium text-slate-800">
-              <input
-                type="checkbox"
-                checked={allPendingSelected}
-                disabled={isBulkConfirming}
-                onChange={handleToggleSelectAllPending}
-                className="h-4 w-4 rounded border-slate-300 text-teal-600 focus:ring-teal-600 disabled:cursor-not-allowed disabled:opacity-50"
-              />
-              <span>{t("bills.selectAllPending", { count: pendingCount })}</span>
-            </label>
-
-            {selectedPendingBills.length > 0 ? (
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                <span className="font-semibold text-teal-950">
-                  {t("bills.bulk.selectedCount", {
-                    count: selectedPendingBills.length,
-                  })}
-                </span>
-                <span className="font-medium text-teal-900 tabular-nums">
-                  {t("bills.bulk.combinedTotal", {
-                    total: formatInr(selectedCombinedTotal),
-                  })}
-                </span>
-              </div>
-            ) : (
-              <span className="text-xs text-slate-500">
-                {t("bills.bulk.selectPrompt")}
-              </span>
-            )}
-          </div>
-
-          <div className="flex flex-col-reverse gap-2 sm:flex-row sm:items-center">
-            {selectedPendingBills.length > 0 ? (
-              <button
-                type="button"
-                onClick={() => setSelection([])}
-                disabled={isBulkConfirming}
-                className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-700 transition hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-600 disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                {t("bills.bulk.clearSelection")}
-              </button>
-            ) : null}
-            <button
-              type="button"
-              onClick={handleOpenBulkDialog}
-              disabled={selectedPendingBills.length === 0 || isBulkConfirming}
-              className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-teal-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-teal-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-600 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-500"
-            >
-              <Check className="h-4 w-4" aria-hidden="true" />
-              <span>
-                {selectedPendingBills.length > 0
-                  ? `${t("bills.bulk.approveSelected")} (${selectedPendingBills.length})`
-                  : t("bills.bulk.approveSelected")}
-              </span>
-            </button>
-          </div>
-        </div>
-      ) : null}
-
       {/* Main list states */}
       {billsQuery.isPending ? (
         <BillSkeleton />
@@ -479,27 +494,59 @@ export function BillsPage() {
         </div>
       ) : (
         <div className="space-y-3">
-          {/* Laptop column header */}
-          <div className="hidden rounded-xl border border-slate-200 bg-slate-100/80 px-4 py-2.5 text-xs font-semibold uppercase tracking-wide text-slate-600 lg:grid lg:grid-cols-[24px_minmax(0,1.4fr)_84px_96px_96px_minmax(0,1.5fr)_100px_172px] lg:items-center lg:gap-3">
-            <div className="flex items-center justify-center">
-              {pendingBills.length > 0 ? (
-                <input
-                  type="checkbox"
-                  checked={allPendingSelected}
-                  onChange={handleToggleSelectAllPending}
-                  aria-label={t("bills.selectAllPending", { count: pendingCount })}
-                  className="h-4 w-4 rounded border-slate-300 text-teal-600 focus:ring-teal-600"
-                />
-              ) : null}
+          {selectedPendingBills.length > 0 ? (
+            <div className="sticky top-2 z-20 space-y-2 bg-slate-50/95 pb-1 backdrop-blur-xs">
+              {bulkToolbar}
+              {/* Laptop column header */}
+              <div className="hidden rounded-xl border border-slate-200 bg-slate-100 px-4 py-2.5 text-xs font-semibold uppercase tracking-wide text-slate-600 shadow-xs lg:grid lg:grid-cols-[24px_minmax(0,1.15fr)_minmax(0,1.25fr)_72px_84px_84px_minmax(0,1.25fr)_94px_176px] lg:items-center lg:gap-2.5">
+                <div className="flex items-center justify-center">
+                  {pendingBills.length > 0 ? (
+                    <input
+                      type="checkbox"
+                      checked={allPendingSelected}
+                      onChange={handleToggleSelectAllPending}
+                      aria-label={t("bills.selectAllPending", { count: pendingCount })}
+                      className="h-4 w-4 rounded border-slate-300 text-teal-600 focus:ring-teal-600"
+                    />
+                  ) : null}
+                </div>
+                <div>{t("bills.columns.patient")}</div>
+                <div>{t("bills.columns.doctor")}</div>
+                <div>{t("bills.columns.billId")}</div>
+                <div>{t("bills.columns.amount")}</div>
+                <div>{t("bills.columns.confidence")}</div>
+                <div>{t("bills.columns.warnings")}</div>
+                <div>{t("bills.columns.status")}</div>
+                <div className="text-right">{t("bills.details.itemizedCharges")}</div>
+              </div>
             </div>
-            <div>{t("bills.columns.patient")}</div>
-            <div>{t("bills.columns.billId")}</div>
-            <div>{t("bills.columns.amount")}</div>
-            <div>{t("bills.columns.confidence")}</div>
-            <div>{t("bills.columns.warnings")}</div>
-            <div>{t("bills.columns.status")}</div>
-            <div className="text-right">{t("bills.details.itemizedCharges")}</div>
-          </div>
+          ) : (
+            <>
+              {bulkToolbar}
+              {/* Laptop column header */}
+              <div className="hidden rounded-xl border border-slate-200 bg-slate-100 px-4 py-2.5 text-xs font-semibold uppercase tracking-wide text-slate-600 shadow-xs lg:sticky lg:top-2 lg:z-20 lg:grid lg:grid-cols-[24px_minmax(0,1.15fr)_minmax(0,1.25fr)_72px_84px_84px_minmax(0,1.25fr)_94px_176px] lg:items-center lg:gap-2.5">
+                <div className="flex items-center justify-center">
+                  {pendingBills.length > 0 ? (
+                    <input
+                      type="checkbox"
+                      checked={allPendingSelected}
+                      onChange={handleToggleSelectAllPending}
+                      aria-label={t("bills.selectAllPending", { count: pendingCount })}
+                      className="h-4 w-4 rounded border-slate-300 text-teal-600 focus:ring-teal-600"
+                    />
+                  ) : null}
+                </div>
+                <div>{t("bills.columns.patient")}</div>
+                <div>{t("bills.columns.doctor")}</div>
+                <div>{t("bills.columns.billId")}</div>
+                <div>{t("bills.columns.amount")}</div>
+                <div>{t("bills.columns.confidence")}</div>
+                <div>{t("bills.columns.warnings")}</div>
+                <div>{t("bills.columns.status")}</div>
+                <div className="text-right">{t("bills.details.itemizedCharges")}</div>
+              </div>
+            </>
+          )}
 
           {/* Bill rows */}
           <ul className="space-y-3">
@@ -528,7 +575,7 @@ export function BillsPage() {
                   ].join(" ")}
                 >
                   {/* Summary row: vertical stacking on phone, aligned grid on laptop */}
-                  <div className="flex flex-col gap-3 p-4 lg:grid lg:grid-cols-[24px_minmax(0,1.4fr)_84px_96px_96px_minmax(0,1.5fr)_100px_172px] lg:items-center lg:gap-3">
+                  <div className="flex flex-col gap-3 p-4 lg:grid lg:grid-cols-[24px_minmax(0,1.15fr)_minmax(0,1.25fr)_72px_84px_84px_minmax(0,1.25fr)_94px_176px] lg:items-center lg:gap-2.5">
                     {/* Mobile top bar (checkbox + patient + status); unwrapped on laptop via lg:contents */}
                     <div className="flex items-start justify-between gap-3 lg:contents">
                       <div className="flex min-w-0 items-start gap-3 lg:contents">
@@ -560,14 +607,26 @@ export function BillsPage() {
                         </div>
                       </div>
 
-                      <div className="shrink-0 lg:order-7">
+                      <div className="shrink-0 lg:order-8">
                         <StatusBadge status={bill.status} />
                       </div>
                     </div>
 
                     {/* Stacked vertical metadata on phone; individual aligned columns on laptop */}
                     <div className="flex flex-col gap-2 border-t border-slate-100 pt-3 text-sm lg:contents lg:border-0 lg:pt-0">
-                      <div className="flex items-center justify-between lg:order-3 lg:block">
+                      <div className="flex items-start justify-between gap-3 lg:order-3 lg:block lg:min-w-0">
+                        <span className="shrink-0 text-xs font-medium text-slate-500 lg:hidden">
+                          {t("bills.columns.doctor")}
+                        </span>
+                        <span
+                          title={bill.doctor}
+                          className="text-right text-xs font-medium text-slate-700 lg:line-clamp-2 lg:text-left"
+                        >
+                          {bill.doctor}
+                        </span>
+                      </div>
+
+                      <div className="flex items-center justify-between lg:order-4 lg:block">
                         <span className="text-xs font-medium text-slate-500 lg:hidden">
                           {t("bills.columns.billId")}
                         </span>
@@ -576,7 +635,7 @@ export function BillsPage() {
                         </span>
                       </div>
 
-                      <div className="flex items-center justify-between lg:order-4 lg:block">
+                      <div className="flex items-center justify-between lg:order-5 lg:block">
                         <span className="text-xs font-medium text-slate-500 lg:hidden">
                           {t("bills.columns.amount")}
                         </span>
@@ -585,7 +644,7 @@ export function BillsPage() {
                         </span>
                       </div>
 
-                      <div className="flex items-center justify-between lg:order-5 lg:block">
+                      <div className="flex items-center justify-between lg:order-6 lg:block">
                         <span className="text-xs font-medium text-slate-500 lg:hidden">
                           {t("bills.columns.confidence")}
                         </span>
@@ -594,7 +653,7 @@ export function BillsPage() {
                         </span>
                       </div>
 
-                      <div className="flex flex-col gap-1 lg:order-6">
+                      <div className="flex flex-col gap-1 lg:order-7">
                         <span className="text-xs font-medium text-slate-500 lg:hidden">
                           {t("bills.columns.warnings")}
                         </span>
@@ -613,25 +672,37 @@ export function BillsPage() {
                     </div>
 
                     {/* Row actions */}
-                    <div className="flex flex-wrap items-center gap-2 pt-1 lg:order-8 lg:justify-end lg:pt-0">
+                    <div className="flex flex-col gap-1.5 pt-1 lg:order-9 lg:flex-row lg:items-start lg:justify-end lg:pt-0">
                       {isPending ? (
-                        <button
-                          type="button"
-                          onClick={() => void runApproveBill(bill.id)}
-                          disabled={isBusy || isEditing || isRejecting}
-                          className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-teal-600 px-3 py-2 text-xs font-semibold text-white transition hover:bg-teal-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-600 disabled:cursor-not-allowed disabled:opacity-50 lg:flex-none lg:py-1.5"
-                        >
-                          {busyAction === "approve" || busyAction === "bulk" ? (
-                            <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
-                          ) : (
-                            <Check className="h-3.5 w-3.5" aria-hidden="true" />
-                          )}
-                          <span>
-                            {busyAction === "approve" || busyAction === "bulk"
-                              ? t("bills.actions.approving")
-                              : t("bills.actions.approve")}
-                          </span>
-                        </button>
+                        <div className="flex flex-col gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => void runApproveBill(bill.id)}
+                            disabled={isBusy || isEditing || isRejecting}
+                            className="inline-flex items-center justify-center gap-1 rounded-lg bg-teal-600 px-2.5 py-2 text-xs font-semibold text-white transition hover:bg-teal-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-600 disabled:cursor-not-allowed disabled:opacity-50 lg:py-1.5"
+                          >
+                            {busyAction === "approve" || busyAction === "bulk" ? (
+                              <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                            ) : (
+                              <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                            )}
+                            <span>
+                              {busyAction === "approve" || busyAction === "bulk"
+                                ? t("bills.actions.approving")
+                                : t("bills.actions.approve")}
+                            </span>
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => handleRejectClick(bill.id, isRejecting)}
+                            disabled={isBusy || isEditing}
+                            className="inline-flex items-center justify-center gap-1 rounded-lg border border-rose-300 bg-white px-2.5 py-2 text-xs font-medium text-rose-800 transition hover:bg-rose-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-600 disabled:cursor-not-allowed disabled:opacity-50 lg:py-1.5"
+                          >
+                            <XCircle className="h-3.5 w-3.5" aria-hidden="true" />
+                            <span>{t("bills.actions.reject")}</span>
+                          </button>
+                        </div>
                       ) : null}
 
                       <button
@@ -643,7 +714,7 @@ export function BillsPage() {
                             ? t("bills.collapseBillAria", { id: bill.id })
                             : t("bills.expandBillAria", { id: bill.id })
                         }
-                        className="inline-flex flex-1 items-center justify-center gap-1 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-700 transition hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-600 lg:flex-none lg:py-1.5"
+                        className="inline-flex items-center justify-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs font-medium text-slate-700 transition hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-600 lg:py-1.5"
                       >
                         {isExpanded ? (
                           <ChevronUp className="h-4 w-4" aria-hidden="true" />
@@ -651,7 +722,7 @@ export function BillsPage() {
                           <ChevronDown className="h-4 w-4" aria-hidden="true" />
                         )}
                         <span>
-                          {isExpanded ? t("common.close") : t("bills.details.itemizedCharges")}
+                          {isExpanded ? t("common.close") : t("bills.actions.details")}
                         </span>
                       </button>
                     </div>
@@ -667,6 +738,104 @@ export function BillsPage() {
                       onDismiss={() => clearBillFailure(bill.id)}
                       className="mx-4 mb-4"
                     />
+                  ) : null}
+
+                  {/* Inline reject form directly in the row */}
+                  {isRejecting ? (
+                    <form
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        void handleRejectSubmit(bill.id);
+                      }}
+                      className="mx-4 mb-4 rounded-xl border border-rose-200 bg-rose-50/40 p-4"
+                    >
+                      <label
+                        htmlFor={`reject-reason-${bill.id}`}
+                        className="block text-sm font-semibold text-slate-900"
+                      >
+                        {t("bills.actions.rejectReasonLabel")}
+                      </label>
+                      <textarea
+                        id={`reject-reason-${bill.id}`}
+                        rows={2}
+                        autoFocus
+                        disabled={isBusy}
+                        value={
+                          draftRejectReasons[bill.id] ??
+                          (failure?.action === "reject"
+                            ? failure.submittedRejectReason ?? ""
+                            : "")
+                        }
+                        onChange={(e) => {
+                          setDraftRejectReason(bill.id, e.target.value);
+                          if (rejectValidationErrors[bill.id] && e.target.value.trim()) {
+                            setRejectValidationErrors((prev) => {
+                              const next = { ...prev };
+                              delete next[bill.id];
+                              return next;
+                            });
+                          }
+                        }}
+                        placeholder={t("bills.actions.rejectReasonPlaceholder")}
+                        aria-invalid={Boolean(rejectValidationErrors[bill.id])}
+                        className={[
+                          "mt-1.5 w-full rounded-lg border bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-teal-600 focus:outline-2 focus:outline-teal-600/20 disabled:bg-slate-100",
+                          rejectValidationErrors[bill.id]
+                            ? "border-rose-400"
+                            : "border-slate-300",
+                        ].join(" ")}
+                      />
+                      {rejectValidationErrors[bill.id] ? (
+                        <p role="alert" className="mt-1.5 text-xs font-medium text-rose-700">
+                          {rejectValidationErrors[bill.id]}
+                        </p>
+                      ) : null}
+
+                      {failure?.action === "reject" ? (
+                        <InlineErrorAlert
+                          message={translateErrorCode(t, failure.error.code)}
+                          retryable={failure.error.retryable}
+                          isBusy={isBusy}
+                          onRetry={() => void retryBillFailure(bill.id)}
+                          className="mt-3"
+                        />
+                      ) : null}
+
+                      <div className="mt-3 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setRejectValidationErrors((prev) => {
+                              const next = { ...prev };
+                              delete next[bill.id];
+                              return next;
+                            });
+                            closeRejectForm(bill.id);
+                          }}
+                          disabled={isBusy}
+                          className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-600 disabled:cursor-not-allowed disabled:opacity-50"
+                        >
+                          {t("common.cancel")}
+                        </button>
+                        <button
+                          type="submit"
+                          disabled={isBusy}
+                          className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-rose-700 px-4 py-2 text-sm font-semibold text-white transition hover:bg-rose-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-600 disabled:cursor-not-allowed disabled:opacity-50"
+                        >
+                          {busyAction === "reject" ? (
+                            <Loader2
+                              className="h-4 w-4 animate-spin"
+                              aria-hidden="true"
+                            />
+                          ) : null}
+                          <span>
+                            {busyAction === "reject"
+                              ? t("bills.actions.rejecting")
+                              : t("bills.actions.confirmReject")}
+                          </span>
+                        </button>
+                      </div>
+                    </form>
                   ) : null}
 
                   {/* Expanded review details */}
@@ -822,21 +991,21 @@ export function BillsPage() {
                             <div className="flex flex-col gap-2 sm:flex-row sm:justify-end">
                               <button
                                 type="button"
-                                onClick={() => openRejectForm(bill.id)}
-                                disabled={isBusy}
-                                className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-rose-300 bg-white px-4 py-2 text-sm font-medium text-rose-800 transition hover:bg-rose-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-600 disabled:cursor-not-allowed disabled:opacity-50"
-                              >
-                                <XCircle className="h-4 w-4" aria-hidden="true" />
-                                <span>{t("bills.actions.reject")}</span>
-                              </button>
-                              <button
-                                type="button"
                                 onClick={() => openEditForm(bill.id)}
                                 disabled={isBusy}
                                 className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-800 transition hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-600 disabled:cursor-not-allowed disabled:opacity-50"
                               >
                                 <Pencil className="h-4 w-4" aria-hidden="true" />
                                 <span>{t("bills.actions.edit")}</span>
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleRejectClick(bill.id, isRejecting)}
+                                disabled={isBusy}
+                                className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-rose-300 bg-white px-4 py-2 text-sm font-medium text-rose-800 transition hover:bg-rose-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-600 disabled:cursor-not-allowed disabled:opacity-50"
+                              >
+                                <XCircle className="h-4 w-4" aria-hidden="true" />
+                                <span>{t("bills.actions.reject")}</span>
                               </button>
                               <button
                                 type="button"
@@ -859,98 +1028,6 @@ export function BillsPage() {
                                 </span>
                               </button>
                             </div>
-                          ) : null}
-
-                          {/* Inline reject form */}
-                          {isRejecting ? (
-                            <form
-                              onSubmit={(e) => {
-                                e.preventDefault();
-                                void handleRejectSubmit(bill.id);
-                              }}
-                              className="mt-3 rounded-xl border border-rose-200 bg-white p-4"
-                            >
-                              <label
-                                htmlFor={`reject-reason-${bill.id}`}
-                                className="block text-sm font-semibold text-slate-900"
-                              >
-                                {t("bills.actions.rejectReasonLabel")}
-                              </label>
-                              <textarea
-                                id={`reject-reason-${bill.id}`}
-                                rows={2}
-                                disabled={isBusy}
-                                value={
-                                  draftRejectReasons[bill.id] ??
-                                  (failure?.action === "reject"
-                                    ? failure.submittedRejectReason ?? ""
-                                    : "")
-                                }
-                                onChange={(e) => {
-                                  setDraftRejectReason(bill.id, e.target.value);
-                                  if (rejectValidationErrors[bill.id]) {
-                                    setRejectValidationErrors((prev) => {
-                                      const next = { ...prev };
-                                      delete next[bill.id];
-                                      return next;
-                                    });
-                                  }
-                                }}
-                                placeholder={t("bills.actions.rejectReasonPlaceholder")}
-                                aria-invalid={Boolean(rejectValidationErrors[bill.id])}
-                                className="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-teal-600 focus:outline-2 focus:outline-teal-600/20 disabled:bg-slate-100"
-                              />
-                              {rejectValidationErrors[bill.id] ? (
-                                <p className="mt-1 text-xs text-rose-700">
-                                  {rejectValidationErrors[bill.id]}
-                                </p>
-                              ) : null}
-
-                              {failure?.action === "reject" ? (
-                                <InlineErrorAlert
-                                  message={translateErrorCode(t, failure.error.code)}
-                                  retryable={failure.error.retryable}
-                                  isBusy={isBusy}
-                                  onRetry={() => void retryBillFailure(bill.id)}
-                                  className="mt-3"
-                                />
-                              ) : null}
-
-                              <div className="mt-3 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    setRejectValidationErrors((prev) => {
-                                      const next = { ...prev };
-                                      delete next[bill.id];
-                                      return next;
-                                    });
-                                    closeRejectForm(bill.id);
-                                  }}
-                                  disabled={isBusy}
-                                  className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-600 disabled:cursor-not-allowed disabled:opacity-50"
-                                >
-                                  {t("common.cancel")}
-                                </button>
-                                <button
-                                  type="submit"
-                                  disabled={isBusy}
-                                  className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-rose-700 px-4 py-2 text-sm font-semibold text-white transition hover:bg-rose-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-600 disabled:cursor-not-allowed disabled:opacity-50"
-                                >
-                                  {busyAction === "reject" ? (
-                                    <Loader2
-                                      className="h-4 w-4 animate-spin"
-                                      aria-hidden="true"
-                                    />
-                                  ) : null}
-                                  <span>
-                                    {busyAction === "reject"
-                                      ? t("bills.actions.rejecting")
-                                      : t("bills.actions.confirmReject")}
-                                  </span>
-                                </button>
-                              </div>
-                            </form>
                           ) : null}
 
                           {/* Inline edit form */}
